@@ -1,5 +1,6 @@
 const STORAGE_KEY = "unifix_tickets";
 let tickets = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+let lastFocusedElement = null;
 
 // API BroadcastChannel para comunicação em tempo real (Eixo 1)
 const realtimeChannel = new BroadcastChannel("unifix_realtime");
@@ -75,7 +76,6 @@ document.getElementById("ticketForm").addEventListener("submit", function(event)
   saveTickets();
   event.target.reset();
   announce(`Chamado número ${ticket.id} criado com sucesso.`);
-  alert(`Chamado #${ticket.id} criado com sucesso!`);
   showSection("chamados");
 });
 
@@ -169,8 +169,14 @@ function openTicket(ticketId) {
   const ticket = tickets.find(t => t.id === ticketId);
   if (!ticket) return;
 
+  lastFocusedElement = document.activeElement;
+
+  const modal = document.getElementById("ticketModal");
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+
   document.getElementById("modalBody").innerHTML = `
-    <p><strong>Chamado:</strong> #${ticket.id}</p>
+    <h2 id="modalTitle">Detalhes do Chamado #${ticket.id}</h2>
     <p><strong>Problema:</strong> ${escapeHTML(ticket.title)}</p>
     <p><strong>Local:</strong> ${escapeHTML(ticket.location)}</p>
     <p><strong>Status:</strong> ${escapeHTML(ticket.status)}</p>
@@ -186,21 +192,37 @@ function openTicket(ticketId) {
       `).join("")}
     </div>
   `;
-  document.getElementById("ticketModal").classList.add("open");
+
+  modal.setAttribute("aria-labelledby", "modalTitle");
+  modal.classList.add("open");
+
+  const closeBtn = modal.querySelector("button");
+  if (closeBtn) closeBtn.focus();
 }
 
 function closeModal() {
-  document.getElementById("ticketModal").classList.remove("open");
+  const modal = document.getElementById("ticketModal");
+  modal.classList.remove("open");
+  if (lastFocusedElement) lastFocusedElement.focus();
 }
 
-function toggleContrast() {
-  document.body.classList.toggle("high-contrast");
-  announce(document.body.classList.contains("high-contrast") ? "Alto contraste ativado." : "Alto contraste desativado.");
+document.addEventListener("keydown", function(event) {
+  const modal = document.getElementById("ticketModal");
+  if (event.key === "Escape" && modal.classList.contains("open")) {
+    closeModal();
+  }
+});
+
+function toggleContrast(btn) {
+  const isActive = document.body.classList.toggle("high-contrast");
+  if (btn) btn.setAttribute("aria-pressed", isActive);
+  announce(isActive ? "Alto contraste ativado." : "Alto contraste desativado.");
 }
 
-function toggleLargeText() {
-  document.body.classList.toggle("large-text");
-  announce(document.body.classList.contains("large-text") ? "Texto ampliado." : "Tamanho de texto normal.");
+function toggleLargeText(btn) {
+  const isActive = document.body.classList.toggle("large-text");
+  if (btn) btn.setAttribute("aria-pressed", isActive);
+  announce(isActive ? "Texto ampliado." : "Tamanho de texto normal.");
 }
 
 function getStatusClass(status) {
@@ -236,5 +258,5 @@ function createDemoData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
 }
 
-createDemoData()
+createDemoData();
 renderAll();
