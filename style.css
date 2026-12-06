@@ -236,3 +236,10 @@ body.high-contrast :focus-visible {
   font-size: 0.875rem;
   font-weight: 600;
 }
+
+/* Correção de contraste WCAG AA (> 4.5:1) para o indicador Tempo real */
+header .connection-status {
+  background-color: #1e3a8a;
+  color: #ffffff;
+  font-weight: 600;
+}
