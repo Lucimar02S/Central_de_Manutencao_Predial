@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UniFix - Central de Manutenção</title>
+  <title>Início — UniFix Central de Manutenção Predial</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -23,10 +23,10 @@
       </div>
 
       <nav aria-label="Navegação principal">
-        <button type="button" onclick="showSection('inicio')">Início</button>
-        <button type="button" onclick="showSection('novo')">Novo chamado</button>
-        <button type="button" onclick="showSection('chamados')">Meus chamados</button>
-        <button type="button" onclick="showSection('painel')">Painel técnico</button>
+        <button type="button" id="nav-inicio" aria-current="page" onclick="showSection('inicio')">Início</button>
+        <button type="button" id="nav-novo" onclick="showSection('novo')">Novo chamado</button>
+        <button type="button" id="nav-chamados" onclick="showSection('chamados')">Meus chamados</button>
+        <button type="button" id="nav-painel" onclick="showSection('painel')">Painel técnico</button>
         <span class="connection-status" aria-label="Sistema conectado em tempo real">
           <span class="dot" aria-hidden="true"></span> Tempo real
         </span>
@@ -35,7 +35,7 @@
   </header>
 
   <main id="conteudo">
-    <!-- INÍCIO -->
+    <!-- TELA 1: INÍCIO / DASHBOARD -->
     <section id="inicio" class="section active" aria-labelledby="tituloInicio">
       <div class="hero">
         <h2 id="tituloInicio">Central de Manutenção Predial</h2>
@@ -56,7 +56,7 @@
         </div>
       </div>
 
-      <div class="cards">
+      <div class="cards" role="region" aria-label="Resumo estatístico de chamados">
         <div class="card">
           <div class="stat-label">Total de chamados</div>
           <div id="statTotal" class="stat-number">0</div>
@@ -76,18 +76,18 @@
       </div>
     </section>
 
-    <!-- NOVO CHAMADO -->
+    <!-- TELA 2: NOVO CHAMADO -->
     <section id="novo" class="section" aria-labelledby="tituloNovo">
       <div class="form-card">
         <h2 id="tituloNovo">Abrir novo chamado</h2>
         <form id="ticketForm">
           <div class="form-group">
-            <label for="title">Título <span class="required">*</span></label>
+            <label for="title">Título <span class="required" aria-hidden="true">*</span></label>
             <input id="title" name="title" type="text" required maxlength="100"
               placeholder="Ex.: Ar-condicionado com defeito">
           </div>
           <div class="form-group">
-            <label for="category">Categoria <span class="required">*</span></label>
+            <label for="category">Categoria <span class="required" aria-hidden="true">*</span></label>
             <select id="category" name="category" required>
               <option value="">Selecione uma categoria</option>
               <option>Elétrica</option>
@@ -102,11 +102,11 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="location">Local <span class="required">*</span></label>
+            <label for="location">Local <span class="required" aria-hidden="true">*</span></label>
             <input id="location" name="location" type="text" required placeholder="Ex.: Bloco B - Sala 203">
           </div>
           <div class="form-group">
-            <label for="priority">Prioridade <span class="required">*</span></label>
+            <label for="priority">Prioridade <span class="required" aria-hidden="true">*</span></label>
             <select id="priority" name="priority" required>
               <option value="">Selecione a prioridade</option>
               <option value="Baixa">Baixa</option>
@@ -115,7 +115,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="description">Descrição <span class="required">*</span></label>
+            <label for="description">Descrição <span class="required" aria-hidden="true">*</span></label>
             <textarea id="description" name="description" required
               placeholder="Descreva o problema com o máximo de detalhes possível."></textarea>
           </div>
@@ -127,33 +127,40 @@
       </div>
     </section>
 
-    <!-- CHAMADOS -->
+    <!-- TELA 3: MEUS CHAMADOS -->
     <section id="chamados" class="section" aria-labelledby="tituloChamados">
       <div class="hero">
         <h2 id="tituloChamados">Meus chamados</h2>
       </div>
       <div class="filters">
-        <input id="searchInput" type="search" placeholder="Pesquisar chamados..." aria-label="Pesquisar chamados"
-          oninput="renderTickets()">
-        <select id="statusFilter" aria-label="Filtrar por status" onchange="renderTickets()">
-          <option value="">Todos os status</option>
-          <option value="Aberto">Aberto</option>
-          <option value="Em análise">Em análise</option>
-          <option value="Em atendimento">Em atendimento</option>
-          <option value="Resolvido">Resolvido</option>
-        </select>
-        <select id="priorityFilter" aria-label="Filtrar por prioridade" onchange="renderTickets()">
-          <option value="">Todas as prioridades</option>
-          <option value="Alta">Alta</option>
-          <option value="Média">Média</option>
-          <option value="Baixa">Baixa</option>
-          <option value="super-baixa">Super Baixa</option>
-        </select>
+        <div class="filter-group">
+          <label for="searchInput">Pesquisar chamados</label>
+          <input id="searchInput" type="search" placeholder="Ex.: vazamento, bloco A..." oninput="renderTickets()">
+        </div>
+        <div class="filter-group">
+          <label for="statusFilter">Filtrar por status</label>
+          <select id="statusFilter" onchange="renderTickets()">
+            <option value="">Todos os status</option>
+            <option value="Aberto">Aberto</option>
+            <option value="Em análise">Em análise</option>
+            <option value="Em atendimento">Em atendimento</option>
+            <option value="Resolvido">Resolvido</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="priorityFilter">Filtrar por prioridade</label>
+          <select id="priorityFilter" onchange="renderTickets()">
+            <option value="">Todas as prioridades</option>
+            <option value="Alta">Alta</option>
+            <option value="Média">Média</option>
+            <option value="Baixa">Baixa</option>
+          </select>
+        </div>
       </div>
       <div id="ticketList" class="ticket-list"></div>
     </section>
 
-    <!-- PAINEL TÉCNICO -->
+    <!-- TELA 4: PAINEL TÉCNICO -->
     <section id="painel" class="section" aria-labelledby="tituloPainel">
       <div class="hero">
         <h2 id="tituloPainel">Painel técnico</h2>
@@ -163,7 +170,7 @@
     </section>
   </main>
 
-  <!-- MODAL -->
+  <!-- TELA 5 (MODAL): DETALHES E HISTÓRICO DO CHAMADO -->
   <div id="ticketModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-content">
       <div class="modal-header">
@@ -174,7 +181,7 @@
     </div>
   </div>
 
-  <!-- REGIÃO PARA LEITOR DE TELA (Requisito Universal) -->
+  <!-- REGIÃO PARA LEITOR DE TELA -->
   <div id="liveRegion" class="live-region" aria-live="polite" aria-atomic="true"></div>
 
   <footer>

@@ -2,7 +2,14 @@ const STORAGE_KEY = "unifix_tickets";
 let tickets = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 let lastFocusedElement = null;
 
-// API BroadcastChannel para comunicação em tempo real (Eixo 1)
+const PAGE_TITLES = {
+  inicio: "Início — UniFix Central de Manutenção Predial",
+  novo: "Abrir Novo Chamado — UniFix",
+  chamados: "Meus Chamados — UniFix",
+  painel: "Painel Técnico — UniFix"
+};
+
+// API BroadcastChannel para comunicação em tempo real
 const realtimeChannel = new BroadcastChannel("unifix_realtime");
 
 realtimeChannel.onmessage = function(event) {
@@ -42,7 +49,15 @@ function escapeHTML(text) {
 function showSection(sectionId) {
   document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
   document.getElementById(sectionId).classList.add("active");
+
+  // Atualiza aria-current na navegação e <title> único da página
+  document.querySelectorAll("nav button").forEach(btn => btn.removeAttribute("aria-current"));
+  const activeNavBtn = document.getElementById(`nav-${sectionId}`);
+  if (activeNavBtn) activeNavBtn.setAttribute("aria-current", "page");
+
+  document.title = PAGE_TITLES[sectionId] || "UniFix Central de Manutenção Predial";
   window.scrollTo({ top: 0, behavior: "smooth" });
+
   if (sectionId === "chamados") renderTickets();
   if (sectionId === "painel") renderTechnicalPanel();
 }
@@ -57,7 +72,7 @@ document.getElementById("ticketForm").addEventListener("submit", function(event)
   event.preventDefault();
   const formData = new FormData(event.target);
   const now = new Date().toISOString();
-  
+
   const ticket = {
     id: generateId(),
     title: formData.get("title"),
@@ -105,7 +120,11 @@ function createTicketHTML(ticket) {
       <div class="ticket-header">
         <div>
           <h3 class="ticket-title">#${ticket.id} — ${escapeHTML(ticket.title)}</h3>
-          <div class="ticket-meta">📍 ${escapeHTML(ticket.location)} <br> 📁 ${escapeHTML(ticket.category)} <br> 🕒 ${formatDate(ticket.createdAt)}</div>
+          <div class="ticket-meta">
+            <span aria-hidden="true">📍</span> ${escapeHTML(ticket.location)} <br>
+            <span aria-hidden="true">📁</span> ${escapeHTML(ticket.category)} <br>
+            <span aria-hidden="true">🕒</span> ${formatDate(ticket.createdAt)}
+          </div>
         </div>
       </div>
       <div class="badges">
@@ -114,7 +133,7 @@ function createTicketHTML(ticket) {
       </div>
       <p>${escapeHTML(ticket.description)}</p>
       <div class="ticket-actions">
-        <button type="button" onclick="openTicket(${ticket.id})">Ver detalhes</button>
+        <button type="button" aria-expanded="false" onclick="openTicket(${ticket.id}, this)">Ver detalhes</button>
       </div>
     </article>
   `;
@@ -131,7 +150,10 @@ function renderTechnicalPanel() {
       <div class="ticket-header">
         <div>
           <h3 class="ticket-title">#${ticket.id} — ${escapeHTML(ticket.title)}</h3>
-          <div class="ticket-meta">📍 ${escapeHTML(ticket.location)} <br> 📁 ${escapeHTML(ticket.category)}</div>
+          <div class="ticket-meta">
+            <span aria-hidden="true">📍</span> ${escapeHTML(ticket.location)} <br>
+            <span aria-hidden="true">📁</span> ${escapeHTML(ticket.category)}
+          </div>
         </div>
       </div>
       <div class="badges">
@@ -146,7 +168,7 @@ function renderTechnicalPanel() {
         <option ${ticket.status === "Resolvido" ? "selected" : ""}>Resolvido</option>
       </select>
       <div class="ticket-actions">
-        <button type="button" onclick="openTicket(${ticket.id})">Ver detalhes e histórico</button>
+        <button type="button" aria-expanded="false" onclick="openTicket(${ticket.id}, this)">Ver detalhes e histórico</button>
       </div>
     </article>
   `).join("");
@@ -155,28 +177,30 @@ function renderTechnicalPanel() {
 function changeStatus(ticketId, newStatus) {
   const ticket = tickets.find(t => t.id === ticketId);
   if (!ticket || ticket.status === newStatus) return;
-  
+
   const now = new Date().toISOString();
   ticket.history.push({ status: newStatus, date: now, message: `Status alterado de "${ticket.status}" para "${newStatus}".` });
   ticket.status = newStatus;
   ticket.updatedAt = now;
-  
+
   saveTickets();
   announce(`O chamado ${ticket.id} foi atualizado para ${newStatus}.`);
 }
 
-function openTicket(ticketId) {
+function openTicket(ticketId, triggerBtn) {
   const ticket = tickets.find(t => t.id === ticketId);
   if (!ticket) return;
 
-  lastFocusedElement = document.activeElement;
+  lastFocusedElement = triggerBtn || document.activeElement;
+  if (lastFocusedElement && lastFocusedElement.hasAttribute("aria-expanded")) {
+    lastFocusedElement.setAttribute("aria-expanded", "true");
+  }
 
   const modal = document.getElementById("ticketModal");
-  modal.setAttribute("role", "dialog");
-  modal.setAttribute("aria-modal", "true");
+  document.title = `Detalhes do Chamado #${ticket.id} — UniFix`;
 
   document.getElementById("modalBody").innerHTML = `
-    <h2 id="modalTitle">Detalhes do Chamado #${ticket.id}</h2>
+    <p><strong>Chamado:</strong> #${ticket.id}</p>
     <p><strong>Problema:</strong> ${escapeHTML(ticket.title)}</p>
     <p><strong>Local:</strong> ${escapeHTML(ticket.location)}</p>
     <p><strong>Status:</strong> ${escapeHTML(ticket.status)}</p>
@@ -193,23 +217,51 @@ function openTicket(ticketId) {
     </div>
   `;
 
-  modal.setAttribute("aria-labelledby", "modalTitle");
   modal.classList.add("open");
 
-  const closeBtn = modal.querySelector("button");
+  const closeBtn = modal.querySelector(".close-btn");
   if (closeBtn) closeBtn.focus();
 }
 
 function closeModal() {
   const modal = document.getElementById("ticketModal");
   modal.classList.remove("open");
-  if (lastFocusedElement) lastFocusedElement.focus();
+
+  const activeSection = document.querySelector(".section.active");
+  if (activeSection) {
+    document.title = PAGE_TITLES[activeSection.id] || "UniFix Central de Manutenção Predial";
+  }
+
+  if (lastFocusedElement) {
+    if (lastFocusedElement.hasAttribute("aria-expanded")) {
+      lastFocusedElement.setAttribute("aria-expanded", "false");
+    }
+    lastFocusedElement.focus();
+  }
 }
 
 document.addEventListener("keydown", function(event) {
   const modal = document.getElementById("ticketModal");
-  if (event.key === "Escape" && modal.classList.contains("open")) {
+  if (!modal.classList.contains("open")) return;
+
+  if (event.key === "Escape") {
     closeModal();
+  }
+
+  // Focus trap simples dentro do modal
+  if (event.key === "Tab") {
+    const focusables = modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 });
 
